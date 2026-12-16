@@ -1,8 +1,8 @@
 package com.meerkatgram.v1.global.error;
 
-import com.meerkatgram.v1.global.response.GlobalResponseDTO;
 import com.meerkatgram.v1.global.error.constant.CustomErrorCode;
 import com.meerkatgram.v1.global.error.custom.BusinessException;
+import com.meerkatgram.v1.global.response.GlobalResponseDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.dao.DataAccessException;
@@ -68,12 +68,12 @@ public class GlobalExceptionHandler {
 
     // 요청의 값이나 형식이 잘못된 경우 (E21)
     @ExceptionHandler({
-        MethodArgumentNotValidException.class          // 요청 본문 DTO의 검증 실패
-        , HandlerMethodValidationException.class       // 경로 번호 같은 값의 제약조건(@Min 등) 위반
-        , MethodArgumentTypeMismatchException.class    // 값의 타입이 맞지 않음 (예: 번호 자리에 문자)
-        , HttpMessageNotReadableException.class        // 본문이 없거나 JSON 형식이 잘못됨
-        , MultipartException.class                     // 형식이 잘못된 multipart 요청 (용량 초과는 별도 처리기)
-        , InvalidParameterException.class              // 깨진 인코딩, 매개변수 개수 초과 (Tomcat)
+        MethodArgumentNotValidException.class,      // @RequestBody DTO객체 내에서 유효성 체크 예외가 발생했을 때 사용
+        HandlerMethodValidationException.class,     // @PathVariable @RequestParam에서 선언한 제약조건들을 위반했을 때 사용
+        HttpMessageNotReadableException.class,      // Request Body가 없거나 JSON형식이 잘못되었을 때 사용
+        MultipartException.class,                   // 형식이 잘못된 multipart 요청에서 사용
+        InvalidParameterException.class,            // 인코딩이 깨졌거나, 파라미터의 개수 초과
+        MethodArgumentTypeMismatchException.class   // 컨트롤러 메소드의 파라미터에 전달된 값이 기대하는 타입으로 변환하지 못할 경우
     })
     public ResponseEntity<GlobalResponseDTO<Void>> handleInvalidRequest(Exception e) {
         log.debug(CustomErrorCode.INVALID_PARAMETER_ERROR.name(), e);
