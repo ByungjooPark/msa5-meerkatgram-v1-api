@@ -1,8 +1,8 @@
 package com.meerkatgram.v1.global.minio;
 
-import com.meerkatgram.v1.global.minio.config.MinioProperties;
 import com.meerkatgram.v1.global.error.constant.CustomErrorCode;
 import com.meerkatgram.v1.global.error.custom.BusinessException;
+import com.meerkatgram.v1.global.minio.config.MinioProperties;
 import com.meerkatgram.v1.global.minio.constant.ImageType;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -14,16 +14,22 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Component
 @RequiredArgsConstructor
 public class MinioManager {
+    // 판별에 필요한 파일 앞부분의 길이
+    private static final int HEADER_LENGTH = 12;
+
     // 저장 경로 아래의 파일 이름 형식 (이름.확장자)
     private static final Pattern FILE_NAME_PATTERN = Pattern.compile("^[0-9a-zA-Z_-]+\\.[0-9a-zA-Z]+$");
 
@@ -38,18 +44,16 @@ public class MinioManager {
     public ImageType validateImage(MultipartFile file) {
         // 파일 존재 체크
         if(file == null || file.isEmpty()) {
-            throw this.invalidFile("파일 업로드 실패: 파일 없음");
+            throw new BusinessException(CustomErrorCode.INVALID_PARAMETER_ERROR, "파일 업로드 실패: 파일 없음");
         }
 
         // 파일 확장자 검증
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
 
-        return ImageType.fromExtension(extension)
-            .orElseThrow(() -> this.invalidFile("파일 업로드 실패: 허용하지 않는 확장자"));
-    }
+        ImageType.fromExtension(extension)
+            .orElseThrow(() -> new BusinessException(CustomErrorCode.INVALID_PARAMETER_ERROR, "파일 업로드 실패: 허용하지 않는 확장자"));
 
-    private BusinessException invalidFile(String message) {
-        return new BusinessException(CustomErrorCode.INVALID_PARAMETER_ERROR, message);
+        return this.detectBySignature(file);
     }
 
     /**
@@ -137,4 +141,49 @@ public class MinioManager {
             throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 확인 처리: MinIO 확인 실패 " + e.getMessage());
         }
     }
+
+    /**
+     * 파일 내용(시그니처)으로 이미지 종류를 판별하고, 이미지가 아니면 거부
+     * @param file 검증할 파일
+     * @return ImageType을 반환하거나, 이미지가 아니면 INVALID_PARAMETER_ERROR를 던짐
+     */
+   private ImageType detectBySignature(MultipartFile file) {
+       byte[] header = this.readHeader(file);
+
+       if(this.hasBytes(header, 0, new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})) {
+           return ImageType.JPG;
+       }
+       if(this.hasBytes(header, 0, new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'})) {
+           return ImageType.PNG;
+       }
+       if(this.hasBytes(header, 0, this.ascii("GIF87a")) || this.hasBytes(header, 0, this.ascii("GIF89a"))) {
+           return ImageType.GIF;
+       }
+       if(this.hasBytes(header, 0, this.ascii("RIFF")) && this.hasBytes(header, 8, this.ascii("WEBP"))) {
+           return ImageType.WEBP;
+       }
+
+       throw new BusinessException(CustomErrorCode.INVALID_PARAMETER_ERROR, "파일 업로드 실패: 이미지 파일이 아님");
+   }
+
+   // 파일 전체가 아니라 앞부분만 읽음
+   private byte[] readHeader(MultipartFile file) {
+       try(InputStream inputStream = file.getInputStream()) {
+           return inputStream.readNBytes(HEADER_LENGTH);
+       } catch (IOException e) {
+           throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 업로드 실패: 파일 읽기 실패 " + e.getMessage());
+       }
+   }
+
+   // `header`의 `offset` 위치부터가 `expected`와 같은지 확인
+   private boolean hasBytes(byte[] header, int offset, byte[] expected) {
+       return header.length >= offset + expected.length
+           && Arrays.equals(header, offset, offset + expected.length, expected, 0, expected.length);
+   }
+
+   private byte[] ascii(String value) {
+       return value.getBytes(StandardCharsets.US_ASCII);
+   }
 }
+
+
