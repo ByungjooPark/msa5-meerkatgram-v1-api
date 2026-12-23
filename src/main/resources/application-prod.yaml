@@ -15,6 +15,12 @@ logging:
     root: warn
     com.meerkatgram.v1: error
 
+# CORS
+cors:
+  allowed-origins:
+    - https://example.com  # TODO: 배포한 화면의 주소로 변경 (끝에 `/` 없이)
+
 # Cookie
 cookie:
   secure: true
+  same-site: None  # 화면과 API 서버의 사이트가 달라도 쿠키를 전송 (`secure: true` 필수)

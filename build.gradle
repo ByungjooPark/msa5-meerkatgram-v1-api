@@ -50,9 +50,6 @@ dependencies {
     // Configuration
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
-    // SpringDoc Openapi (Swagger)
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
-
     // Minio SDK
     implementation 'io.minio:minio:8.6.0'
 

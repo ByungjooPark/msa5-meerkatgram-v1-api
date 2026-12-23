@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record SignUpRequestDTO(
     @NotBlank
-    @Pattern(regexp = "^(?=.{1,100}$)[0-9a-zA-Z](?!.*?[\\-_.]{2})[a-zA-Z0-9\\-_.]{2,63}@[0-9a-zA-Z](?!.*?[\\-_.]{2})[a-zA-Z0-9\\-_.]{2,63}\\.[a-zA-Z]{2,10}$")
+    @Pattern(regexp = "^(?=.{1,100}$)[0-9a-zA-Z](?!.*?[\\-_.]{2})[a-zA-Z0-9\\-_.+]{0,63}@[0-9a-zA-Z](?!.*?[\\-_.]{2})[a-zA-Z0-9\\-_.]{0,63}\\.[a-zA-Z]{2,10}$")
     String email,
 
     @NotBlank

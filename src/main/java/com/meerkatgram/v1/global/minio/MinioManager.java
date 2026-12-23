@@ -94,7 +94,7 @@ public class MinioManager {
                         .build()
                 );
         } catch (Exception e) {
-            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 업로드 실패: MinIO 업로드 실패, " + objectKey + " " + e.getMessage());
+            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 업로드 실패: MinIO 업로드 실패, " + objectKey + " " + e.getMessage(), e);
         }
     }
 
@@ -136,9 +136,9 @@ public class MinioManager {
             if("NoSuchKey".equals(e.errorResponse().code())) {
                 throw new BusinessException(CustomErrorCode.INVALID_PARAMETER_ERROR, "파일 확인 처리: MinIO에 실제 존재하지 않는 파일입니다.");
             }
-            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 확인 처리: MinIO 확인 실패 " + e.getMessage());
+            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 확인 처리: MinIO 확인 실패 " + e.getMessage(), e);
         } catch (Exception e) {
-            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 확인 처리: MinIO 확인 실패 " + e.getMessage());
+            throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 확인 처리: MinIO 확인 실패 " + e.getMessage(), e);
         }
     }
 
@@ -171,7 +171,7 @@ public class MinioManager {
        try(InputStream inputStream = file.getInputStream()) {
            return inputStream.readNBytes(HEADER_LENGTH);
        } catch (IOException e) {
-           throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 업로드 실패: 파일 읽기 실패 " + e.getMessage());
+           throw new BusinessException(CustomErrorCode.FILE_MANAGED_ERROR, "파일 업로드 실패: 파일 읽기 실패 " + e.getMessage(), e);
        }
    }
 

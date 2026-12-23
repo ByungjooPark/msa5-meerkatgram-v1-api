@@ -70,6 +70,7 @@ public class CookieManager {
         Cookie cookie = new Cookie(name, value); // 해당 이름과 값으로 쿠키 인스턴스 생성
         cookie.setPath(path); // 쿠키를 설정한 path에서만 보내도록 하는 설정
         cookie.setSecure(cookieProperties.secure()); // 시큐어 설정
+        cookie.setAttribute("SameSite", cookieProperties.sameSite()); // 다른 사이트에서 보내는 요청의 쿠키 전송 범위 설정
         cookie.setHttpOnly(true); // HTTP Only 설정
         cookie.setMaxAge(maxAge); // 쿠키 유효 시간 설정(초 단위)
 
